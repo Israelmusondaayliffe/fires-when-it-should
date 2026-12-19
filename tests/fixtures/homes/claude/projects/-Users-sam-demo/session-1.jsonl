@@ -1,0 +1,7 @@
+{"type":"user","isSidechain":false,"uuid":"u1","timestamp":"2026-12-17T19:33:32.995Z","sessionId":"s1","message":{"role":"user","content":"Double this pancake recipe so it serves 8 people"}}
+{"type":"assistant","isSidechain":false,"uuid":"x1","timestamp":"2026-12-17T19:33:34.698Z","sessionId":"s1","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Skill","input":{"skill":"fwis-test-shelf:recipe-scaler"}}]}}
+{"type":"user","isSidechain":false,"uuid":"u2","timestamp":"2026-12-17T19:33:35.000Z","sessionId":"s1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"Launching skill"}]}}
+{"type":"user","isMeta":true,"uuid":"u3","timestamp":"2026-12-17T19:33:36.000Z","sessionId":"s1","message":{"role":"user","content":"<command-name>/model</command-name>"}}
+{"type":"user","isSidechain":false,"uuid":"u4","timestamp":"2026-12-17T19:40:00.000Z","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"Ask Sam Tester at /Users/sam/demo/notes.md to give me a recap of the standup for people who missed it"}]}}
+{"type":"assistant","isSidechain":false,"uuid":"x2","timestamp":"2026-12-17T19:40:02.000Z","sessionId":"s1","message":{"role":"assistant","content":[{"type":"text","text":"Sure."},{"type":"tool_use","id":"toolu_2","name":"Skill","input":{"skill":"fwis-test-shelf:meeting-recap"}}]}}
+{"type":"user","isSidechain":true,"uuid":"u5","timestamp":"2026-12-17T19:41:00.000Z","sessionId":"s1","message":{"role":"user","content":"A helper's own prompt that the user never typed"}}

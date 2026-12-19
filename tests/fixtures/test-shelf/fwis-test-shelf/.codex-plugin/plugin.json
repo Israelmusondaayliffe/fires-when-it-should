@@ -1,0 +1,13 @@
+{
+  "name": "fwis-test-shelf",
+  "version": "0.0.1",
+  "description": "A made-up shelf of skills with planted problems, for testing Fires When It Should. Not for real use.",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "FWIS test shelf",
+    "shortDescription": "Made-up skills for testing",
+    "developerName": "Fires When It Should",
+    "category": "Productivity"
+  }
+}

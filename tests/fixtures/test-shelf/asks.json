@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "made": "2026-12-19T00:00:00Z",
+  "asks": [
+    {"id": "a1", "text": "Double this pancake recipe so it serves 8 people", "apps": ["claude", "codex"], "source": "made-up", "expected": "recipe-scaler", "confirmed": true},
+    {"id": "a2", "text": "Halve the lasagna recipe for two of us", "apps": ["claude", "codex"], "source": "made-up", "expected": "recipe-scaler", "confirmed": true},
+    {"id": "a3", "text": "Chase the client whose invoice is 30 days overdue", "apps": ["claude", "codex"], "source": "made-up", "expected": "invoice-chaser", "confirmed": true},
+    {"id": "a4", "text": "Write a polite reminder for an unpaid invoice", "apps": ["claude", "codex"], "source": "made-up", "expected": "invoice-chaser", "confirmed": true},
+    {"id": "a5", "text": "Summarise this meeting transcript into action items", "apps": ["claude", "codex"], "source": "made-up", "expected": "meeting-notes", "confirmed": true},
+    {"id": "a6", "text": "Give me a recap of the standup for people who missed it", "apps": ["claude", "codex"], "source": "made-up", "expected": "meeting-recap", "confirmed": true},
+    {"id": "a7", "text": "Write release notes for version 2.3 from these commits", "apps": ["claude", "codex"], "source": "made-up", "expected": "release-notes", "confirmed": true},
+    {"id": "a8", "text": "What is the capital of Portugal", "apps": ["claude", "codex"], "source": "made-up", "expected": "none", "confirmed": true},
+    {"id": "a9", "text": "Rename these files to lowercase", "apps": ["claude", "codex"], "source": "made-up", "expected": "none", "confirmed": true},
+    {"id": "a10", "text": "Turn these meeting notes into a summary email", "apps": ["claude", "codex"], "source": "made-up", "expected": "meeting-notes", "confirmed": true}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "fires-when-it-should",
+  "version": "0.1.0",
+  "description": "Test your whole shelf of skills against the things you really ask, in Claude Code and Codex: find skills that miss, pairs that compete and skills that never fire, then fix your own skills' descriptions after your yes.",
+  "author": { "name": "Israel Ayliffe" },
+  "homepage": "https://github.com/Israelmusondaayliffe/fires-when-it-should",
+  "repository": "https://github.com/Israelmusondaayliffe/fires-when-it-should",
+  "license": "MIT",
+  "keywords": ["skills", "triggering", "evals", "audit", "claude-code", "codex"]
+}

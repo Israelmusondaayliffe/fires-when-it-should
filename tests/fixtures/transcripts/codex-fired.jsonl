@@ -1,0 +1,8 @@
+{"type":"thread.started","thread_id":"01a28579-428a-7a10-90ca-4c5d2b75be31"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I'll use the recipe scaler skill.","phase":"commentary"}}
+{"type":"item.started","item":{"id":"item_1","type":"tool_call","tool":"exec"}}
+{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc 'cat /private/var/folders/xx/T/test/codex-home/skills/recipe-scaler/SKILL.md && ls -la'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc 'cat /private/var/folders/xx/T/test/codex-home/skills/recipe-scaler/SKILL.md && ls -la'","aggregated_output":"---\nname: recipe-scaler\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"agent_message","text":"Here is the recipe for 8."}}
+{"type":"turn.completed","usage":{"input_tokens":21000,"cached_input_tokens":12000,"output_tokens":420}}

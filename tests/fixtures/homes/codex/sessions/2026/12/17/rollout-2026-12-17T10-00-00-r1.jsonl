@@ -1,0 +1,7 @@
+{"timestamp":"2026-12-17T10:00:00.000Z","type":"session_meta","payload":{"id":"r1","cwd":"/Users/sam/demo","originator":"codex_cli_rs"}}
+{"timestamp":"2026-12-17T10:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"Halve the lasagna recipe for two of us","images":[]}}
+{"timestamp":"2026-12-17T10:00:02.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"bash\",\"-lc\",\"cat /Users/sam/.agents/skills/recipe-scaler/SKILL.md\"]}","call_id":"c1"}}
+{"timestamp":"2026-12-17T10:00:03.000Z","type":"event_msg","payload":{"type":"exec_command_begin","call_id":"c1","command":["bash","-lc","cat /Users/sam/.agents/skills/recipe-scaler/SKILL.md"]}}
+{"timestamp":"2026-12-17T10:05:00.000Z","type":"event_msg","payload":{"type":"user_message","message":"Rename these files to lowercase","images":[]}}
+{"timestamp":"2026-12-17T10:05:02.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"bash\",\"-lc\",\"head -5 /Users/sam/.agents/skills/llama-trivia/SKILL.md\"]}","call_id":"c2"}}
+{"timestamp":"2026-12-17T10:05:03.000Z","type":"response_item","payload":{"type":"local_shell_call","action":{"type":"exec","command":["ls","-la"]},"call_id":"c3"}}

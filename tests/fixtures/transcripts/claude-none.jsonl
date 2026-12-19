@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","session_id":"s","skills":["fwis-test-shelf:recipe-scaler"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Lisbon."}]}}
+{"type":"result","subtype":"success","is_error":false,"result":"Lisbon.","total_cost_usd":0.0101}

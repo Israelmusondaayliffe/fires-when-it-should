@@ -1,0 +1,26 @@
+{
+  "name": "fires-when-it-should",
+  "version": "0.1.0",
+  "description": "Test your whole shelf of skills against the things you really ask, in Claude Code and Codex: find skills that miss, pairs that compete and skills that never fire, then fix your own skills' descriptions after your yes.",
+  "author": { "name": "Israel Ayliffe" },
+  "homepage": "https://github.com/Israelmusondaayliffe/fires-when-it-should",
+  "repository": "https://github.com/Israelmusondaayliffe/fires-when-it-should",
+  "license": "MIT",
+  "keywords": ["skills", "triggering", "evals", "audit", "claude-code", "codex"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Fires When It Should",
+    "shortDescription": "Test which of your skills fire on your asks",
+    "longDescription": "Reads your past asks from local history with your OK, strips private details, and tests every installed skill against them in Claude Code and Codex: 3 headless runs per ask, after a cost estimate and your yes. Reports misses, competing pairs and skills that never fire, rewrites your own skills' descriptions after your yes, and never edits anyone else's plugin.",
+    "developerName": "Israel Ayliffe",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "Check which of my skills fire",
+      "Test my skill shelf against my real asks",
+      "Why didn't my skill trigger?"
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

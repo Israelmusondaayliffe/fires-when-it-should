@@ -1,0 +1,12 @@
+{
+  "name": "fires-when-it-should",
+  "description": "fires-when-it-should: test your whole skill shelf against your real asks, in Claude Code and Codex.",
+  "owner": { "name": "Israel Ayliffe" },
+  "plugins": [
+    {
+      "name": "fires-when-it-should",
+      "source": "./",
+      "description": "Test your whole skill shelf against your real asks: misses, competing pairs, skills that never fire."
+    }
+  ]
+}

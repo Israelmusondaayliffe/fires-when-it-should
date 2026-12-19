@@ -1,0 +1,6 @@
+{
+  "name": "fwis-test-shelf-claude-only",
+  "version": "0.0.1",
+  "description": "One made-up skill installed in Claude Code only, for testing Fires When It Should.",
+  "license": "MIT"
+}

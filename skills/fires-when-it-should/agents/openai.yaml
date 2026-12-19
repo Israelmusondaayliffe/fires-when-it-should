@@ -1,0 +1,6 @@
+interface:
+  display_name: "Fires When It Should"
+  short_description: "Test which of your skills fire on your asks"
+  default_prompt: "Use $fires-when-it-should to check which of my skills fire"
+policy:
+  allow_implicit_invocation: true
