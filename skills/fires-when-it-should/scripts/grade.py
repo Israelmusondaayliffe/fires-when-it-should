@@ -55,6 +55,9 @@ def judge(runs, expected):
     n = len(seen)
     if not n:
         return {"n": 0, "hits": 0, "result": "unknown", "picks": {}, "unstable": False}
+    if len(runs) >= 2 and n < 2:
+        return {"n": n, "hits": 0, "result": "too few readable runs", "picks": {}, "unstable": False,
+                "too_few": True}
     picks = Counter(common.bare(r.get("first")) if r.get("first") else "none" for r in seen)
     want = common.bare(expected) if expected and expected != "none" else "none"
     hits = picks.get(want, 0)
@@ -92,10 +95,10 @@ def grade(asks, shelf, results, fired=None):
                 p = pick_pass(results, app, ask["id"], which)
                 row[which] = dict(judge(runs_for(results, app, ask["id"], [p]) if p else [], exp), passname=p)
             row["result"] = row["after"]["result"]
-            row["scored"] = row["after"]["n"] > 0
+            row["scored"] = row["after"]["n"] > 0 and not row["after"].get("too_few")
             rows.append(row)
         scored = [r for r in rows if r.get("scored")]
-        before = [r for r in rows if r.get("before", {}).get("n")]
+        before = [r for r in rows if r.get("before", {}).get("n") and not r["before"].get("too_few")]
         app_out = {
             "rows": rows,
             "predicted_only": not any(r.get("status") == "seen" for r in app_runs),

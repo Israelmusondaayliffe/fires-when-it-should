@@ -20,22 +20,25 @@ import common  # noqa: E402
 
 PATTERNS = [
     ("key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),
-    ("key", re.compile(r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}")),
+    ("key", re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")),
+    ("key", re.compile(r"\b(?:sk|pk|rk)[-_](?:live_|test_|proj-|ant-)?[A-Za-z0-9_-]{12,}")),
     ("key", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}")),
-    ("key", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
-    ("key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("key", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}")),
+    ("key", re.compile(r"\bglpat-[A-Za-z0-9_-]{10,}|\bhf_[A-Za-z0-9]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}")),
+    ("key", re.compile(r"\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")),
     ("key", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}")),
-    ("key", re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key|auth)\b(\s*[:=]\s*)(\"[^\"]+\"|'[^']+'|\S+)")),
+    ("key", re.compile(r"(?i)(?<![\w-])([\w-]*?(?:password|passwd|passphrase|secret|token|api[_-]?key|auth)[\w-]*[\"']?)"
+                       r"(\s*[:=]\s*)(?!\[)(\"[^\"]*\"|'[^']*'|[^\s,;}\]]+)")),
+    ("key", re.compile(r"(?i)(--?(?:password|passwd|secret|token|api[_-]?key|auth)[\w-]*)(\s+)(?!\[)([^\s-][^\s]*)")),
     ("key", re.compile(r"\b[0-9a-fA-F]{32,}\b")),
     ("key", re.compile(r"\b(?=[A-Za-z0-9+/_-]*[0-9])(?=[A-Za-z0-9+/_-]*[A-Z])(?=[A-Za-z0-9+/_-]*[a-z])[A-Za-z0-9+/_-]{40,}={0,2}")),
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
     ("link", re.compile(r"\bhttps?://[^\s)>\]\"']+")),
     ("path", re.compile(r"(?:\b[A-Za-z]:\\|\\\\)[^\s\"'<>|]+")),
     ("path", re.compile(r"(?:~|\$HOME)(?:/[^\s\"'<>|:;,)]+)+")),
-    ("path", re.compile(r"(?<![\w.])/(?:[^\s\"'<>|:;,)/]+/)+[^\s\"'<>|:;,)]*")),
-    ("phone", re.compile(r"(?<![\w.])\+?\d(?:[\s().-]?\d){8,14}(?![\w.])")),
-    ("handle", re.compile(r"(?<![\w@])@[A-Za-z0-9_][A-Za-z0-9_.-]{1,38}\b")),
+    ("path", re.compile(r"(?<![\w.@])/(?:[^\s\"'<>|:;,)/]+/)+[^\s\"'<>|:;,)]*")),
+    ("phone", re.compile(r"(?<![\w.:-])\+\d[\d\s().-]{7,}\d(?![\w.:-])")),
+    ("phone", re.compile(r"(?<![\w.:-])(?:\(\d{2,4}\)\s?)?\d{3,4}[\s.-]\d{3,4}(?:[\s.-]\d{2,4})?(?![\w.:/-])")),
+    ("handle", re.compile(r"(?<![\w@])@[A-Za-z0-9_][A-Za-z0-9_.-]{1,38}\b(?![/.\w-])")),
 ]
 
 
@@ -57,14 +60,23 @@ def own_names():
 
 
 def name_patterns(names):
-    out, every = [], set()
+    """Whole names match in any case. A single word (a first name, a surname, a login) matches only
+    as written or with a capital first letter, so "Will" is stripped but "I will" is kept."""
+    whole, parts = set(), set()
     for n in names:
         n = (n or "").strip()
-        if len(n) >= 2:
-            every.add(n)
-            every.update(p for p in re.split(r"\s+", n) if len(p) >= 3)
-    for n in sorted(every, key=len, reverse=True):
+        if len(n) < 2:
+            continue
+        words = re.split(r"\s+", n)
+        if len(words) > 1:
+            whole.add(n)
+        parts.update(p for p in words if len(p) >= 3)
+    out = []
+    for n in sorted(whole, key=len, reverse=True):
         out.append(re.compile(r"(?i)(?<![\w])%s(?![\w])" % re.escape(n)))
+    for p in sorted(parts, key=len, reverse=True):
+        forms = {p, p[0].upper() + p[1:]}
+        out.append(re.compile(r"(?<![\w])(?:%s)(?![\w])" % "|".join(re.escape(f) for f in sorted(forms))))
     return out
 
 

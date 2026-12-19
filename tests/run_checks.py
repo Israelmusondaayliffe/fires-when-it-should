@@ -26,6 +26,9 @@ import detect_fired  # noqa: E402
 import grade  # noqa: E402
 import read_history  # noqa: E402
 import read_shelf  # noqa: E402
+import rewrite  # noqa: E402
+import run_claude  # noqa: E402
+import runner  # noqa: E402
 import state  # noqa: E402
 import strip_private  # noqa: E402
 import write_report  # noqa: E402
@@ -310,6 +313,95 @@ def check_grade_cost_state():
         shutil.rmtree(tmp)
 
 
+# ---------- cases from the code review, kept as regressions ----------
+
+def check_review_cases():
+    rx = strip_private.name_patterns({"Will Dev"})
+    leaks = {
+        "ANTHROPIC_API_KEY=abc123short": "abc123short",
+        "GITHUB_TOKEN=abc123xyz789": "abc123xyz789",
+        '{"api_key": "abc"}': '"abc"',
+        "run --token abc now": "abc",
+        "Authorization: Bearer abcdefgh1234": "abcdefgh1234",
+        "sk_live_abcdefghijklmnop": "sk_live",
+        "glpat-abcdefghij12": "glpat-",
+        "hf_abcdefghijklmnopqrstuv": "hf_abc",
+        "call (555) 123-4567": "123-4567",
+    }
+    for sample, secret in leaks.items():
+        out = strip_private.clean(sample, rx)
+        check("review: strip %s" % sample[:20], secret not in out, out)
+    for sample in ("I will fix the dev server", "meet 2024-12-19 10:30 at 192.168.1.10", "install @types/node",
+                   "the token in the header is wrong"):
+        check("review: keep '%s'" % sample, strip_private.clean(sample, rx) == sample, strip_private.clean(sample, rx))
+    check("review: capitalised name part stripped", strip_private.clean("Will said so", rx) == "[name] said so")
+    fm = common.frontmatter("---\nname: x\ndescription: Use this when\n  or a recap.\nlicense: MIT\n---\n")
+    check("review: wrapped plain description", fm.get("description") == "Use this when or a recap.", fm)
+    tmp = tempfile.mkdtemp()
+    try:
+        paths = []
+        for where in ("personal", "project"):
+            p = os.path.join(tmp, where, "notes", "SKILL.md")
+            os.makedirs(os.path.dirname(p))
+            with open(p, "w") as f:
+                f.write("---\nname: notes\ndescription: Use this when\n  or a recap.\nlicense: MIT\n---\n# %s\n" % where)
+            paths.append(p)
+        common.set_description(paths[0], "New one.")
+        check("review: rewrite drops the wrapped line", "or a recap" not in text(paths[0]) and
+              common.read_skill(paths[0])["description"] == "New one." and "license: MIT" in text(paths[0]), text(paths[0]))
+        check("review: backups don't collide", rewrite.backup_name(paths[0]) != rewrite.backup_name(paths[1]))
+        start = __import__("time").time()
+        out, err, _ = runner.run_process([sys.executable, "-c", "import subprocess, time; subprocess.Popen(['sleep', '30']);"
+                                          " print('x', flush=True); time.sleep(30)"], tmp, dict(os.environ), 2)
+        took = __import__("time").time() - start
+        check("review: timeout stops the child's children too", took < 8 and err and "stopped" in err, (took, err))
+        res = os.path.join(tmp, "r.json")
+        base = {"pass": "skill-off", "app": "claude", "ask": "a5", "run": 1, "status": "seen"}
+        runner.merge_results(res, [dict(base, skill_off="x")], {"pass": "skill-off", "app": "claude", "skill_off": "x"})
+        runner.merge_results(res, [dict(base, skill_off="y")], {"pass": "skill-off", "app": "claude", "skill_off": "y"})
+        check("review: skill-off checks on one ask both kept", len(common.read_json(res)["runs"]) == 2)
+        runner.merge_results(res, [dict(base, skill_off="x", status="not-run")], {"pass": "skill-off", "app": "claude"})
+        kept = [r for r in common.read_json(res)["runs"] if r["skill_off"] == "x"]
+        check("review: a not-run row never replaces a real run", len(kept) == 1 and kept[0]["status"] == "seen", kept)
+    finally:
+        shutil.rmtree(tmp)
+    check("review: one readable run of three is too few",
+          grade.judge([{"status": "seen", "first": "x"}, {"status": "error"}, {"status": "error"}], "x")["result"]
+          == "too few readable runs")
+    skills = [{"id": "notes", "name": "notes", "path": "/h/.agents/skills/notes/SKILL.md"}]
+    d = detect_fired.codex_fired('{"type":"turn.started"}\n{"type":"turn.failed","error":{"message":"x"}}\n', skills)
+    check("review: codex turn.failed is unknown", d["status"] == "unknown", d)
+    d = detect_fired.codex_fired('{"type":"item.completed","item":{"type":"user_message","text":"why is $PATH empty, $20"}}\n'
+                                 '{"type":"turn.completed"}\n', skills)
+    check("review: $WORD that names no skill is not a fire", d["fired"] == [], d)
+    reads = common.skill_reads
+    check("review: plain head is a peek", reads("head ~/.agents/skills/x/SKILL.md") == [])
+    check("review: cat piped into head is a peek", reads("cat ~/.agents/skills/x/SKILL.md | head -5") == [])
+    check("review: env bash -lc unwrapped", reads("/usr/bin/env bash -lc 'cat /a/skills/x/SKILL.md'") != [])
+    a = runner.parse(["run", "--pass", "quick"], extra_flags=("--budget-usd", "--max-turns", "--save-transcripts"),
+                     extra_lists=("--plugin-dir",))
+    cmd = run_claude.command(a, "- add tests", 1.0)
+    check("review: ask after --", cmd[-2:] == ["--", "- add tests"], cmd[-3:])
+    asks = {"asks": [{"id": "a1", "text": "x", "expected": "s", "confirmed": True},
+                     {"id": "a2", "text": "y", "expected": None, "confirmed": False}]}
+    tmp = tempfile.mkdtemp()
+    try:
+        common.write_json(os.path.join(tmp, "asks.json"), asks)
+        common.write_json(os.path.join(tmp, "shelf.json"), {"claude": {"skills": []}})
+        a["asks"], a["shelf"] = os.path.join(tmp, "asks.json"), os.path.join(tmp, "shelf.json")
+        _, _, rows = runner.load(a, "claude")
+        check("review: unconfirmed asks are not run", [r["id"] for r in rows] == ["a1"], rows)
+        os.makedirs(os.path.join(tmp, ".fires-when-it-should"))
+        common.write_json(os.path.join(tmp, ".fires-when-it-should", "state.json"),
+                          {"asks": [{"id": "a1", "text": "x", "expected": "s"}]})
+        common.write_json(os.path.join(tmp, ".fires-when-it-should", "results.json"),
+                          {"runs": [{"ask": "a10", "pass": "full", "app": "claude"}]})
+        m = state.merged(tmp, {"asks": [{"id": "a1", "text": "brand new"}]})
+        check("review: new ids start above dropped ones", m["asks"][-1]["id"] == "a11", m["asks"])
+    finally:
+        shutil.rmtree(tmp)
+
+
 # ---------- whole flow with stand-in apps ----------
 
 def run(script, *args, env):
@@ -408,6 +500,13 @@ def check_end_to_end(write):
                              w("shelf.json"), "--out", w("plan.json"), env=env))
         check("e2e: rerun finds the new ask and offers a full run", out["new_asks"] == ["a11"] and out["full_run_asks"] == 11,
               out)
+        # A run with no cost figure is counted at its whole cap, so the ceiling still holds.
+        nocost = dict(env, FWIS_FAKE_NO_COST="1")
+        run("run_claude.py", "run", "--asks", w("asks.json"), "--shelf", w("shelf.json"), "--out", w("nocost.json"),
+            "--pass", "quick", "--budget-usd", "1", *plug, env=nocost)
+        rows = common.read_json(w("nocost.json"))["runs"]
+        check("e2e: ceiling holds when runs report no cost",
+              sum(1 for r in rows if r["status"] != "not-run") == 4 and len(rows) == 10, [r["status"] for r in rows])
         leftovers = [x for x in os.listdir(tmp) if x.startswith("fwis-run-")]
         check("e2e: no run folders left behind", not leftovers, leftovers)
     finally:
@@ -468,6 +567,7 @@ def check_package():
 def main():
     write = "--write" in sys.argv
     for fn in (check_common, check_strip, check_history, check_shelf, check_detect, check_grade_cost_state,
+               check_review_cases,
                lambda: check_end_to_end(write), check_package):
         try:
             fn()

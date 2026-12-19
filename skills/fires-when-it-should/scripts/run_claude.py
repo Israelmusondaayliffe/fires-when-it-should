@@ -7,11 +7,11 @@ Usage:
                               --out RESULTS.json --budget-usd 5 [options]
 
 Each run is one fresh `claude -p` session:
-  claude -p ASK --output-format stream-json --verbose --no-session-persistence
+  claude -p --output-format stream-json --verbose --no-session-persistence
          --max-turns 3 --permission-mode dontAsk --strict-mcp-config
          --allowedTools Skill Read Glob Grep
          --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch
-         --max-budget-usd <what is left of the ceiling>
+         --max-budget-usd <this run's share of the ceiling> -- ASK
 so test runs can read but never change files, start none of the user's MCP servers,
 and add nothing to the user's history. The user's skills, plugins and hooks still load.
 
@@ -43,7 +43,7 @@ def skill_off_settings(skill_id):
 
 
 def command(a, prompt, budget_left):
-    cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", "--no-session-persistence",
+    cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
            "--max-turns", str(a["max_turns"] or 3), "--permission-mode", "dontAsk", "--strict-mcp-config",
            "--allowedTools"] + ALLOWED + ["--disallowedTools"] + DENIED
     if budget_left is not None:
@@ -54,7 +54,7 @@ def command(a, prompt, budget_left):
         cmd += ["--plugin-dir", os.path.abspath(d)]
     if a["skill_off"]:
         cmd += ["--settings", skill_off_settings(a["skill_off"])]
-    return cmd + list(a["app_args"])
+    return cmd + list(a["app_args"]) + ["--", prompt]
 
 
 def result_info(text):
@@ -89,12 +89,19 @@ def main(argv=None):
         print("--out is needed")
         return 2
     ceiling = float(a["budget_usd"]) if a["budget_usd"] else None
+    # Each run gets a cap of its own: three times its fair share of the ceiling, at least $0.25.
+    per_run = None if ceiling is None else max(0.25, 3.0 * ceiling / max(n, 1))
     spent, out_rows, stopped_at = 0.0, [], None
+
+    def meta():
+        return {"pass": a["pass"], "app": "claude", "runs": a["runs"], "sessions": len(out_rows),
+                "ceiling_usd": ceiling, "spent_usd": round(spent, 4), "stopped_at": stopped_at,
+                "skill_off": a["skill_off"], "model": a["model"], "when": common.now_iso()}
     cwd, tmp = runner.work_folder(a)
     try:
         for ask in rows:
             for r in range(a["runs"]):
-                left = None if ceiling is None else ceiling - spent
+                left = None if ceiling is None else min(ceiling - spent, per_run)
                 if left is not None and left <= 0:
                     stopped_at = stopped_at or ask["id"]
                     out_rows.append({"pass": a["pass"], "app": "claude", "ask": ask["id"], "run": r + 1,
@@ -111,7 +118,8 @@ def main(argv=None):
                 cost, reply, usage = result_info(text)
                 if err and err.endswith(": ") and reply:
                     err += reply[:160]
-                spent += cost or 0
+                # A run with no cost figure (stopped or cut off) is counted at its whole cap.
+                spent += cost if cost is not None else (left or 0)
                 if a["save_transcripts"]:
                     os.makedirs(a["save_transcripts"], exist_ok=True)
                     with open(os.path.join(a["save_transcripts"], "claude-%s-%s-%d.jsonl" % (
@@ -122,17 +130,15 @@ def main(argv=None):
                                  "status": found["status"] if not err or found["fired"] else "error",
                                  "error": err, "cost_usd": cost, "tokens": usage, "reply": reply[:2000],
                                  "skill_off": a["skill_off"], "when": common.now_iso()})
+                runner.merge_results(a["out"], out_rows, meta())
                 print("%-5s run %d  fired=%s%s" % (ask["id"], r + 1, found["first"] or "none",
                                                    "  ERROR " + err if err else ""), file=sys.stderr)
     finally:
         runner.cleanup(tmp)
     if a["dry_run"]:
         return 0
-    meta = {"pass": a["pass"], "app": "claude", "runs": a["runs"], "sessions": len(out_rows),
-            "ceiling_usd": ceiling, "spent_usd": round(spent, 4), "stopped_at": stopped_at,
-            "skill_off": a["skill_off"], "model": a["model"], "when": common.now_iso()}
-    runner.merge_results(a["out"], out_rows, meta)
-    print(json.dumps(meta))
+    runner.merge_results(a["out"], out_rows, meta())
+    print(json.dumps(meta()))
     return 0
 
 

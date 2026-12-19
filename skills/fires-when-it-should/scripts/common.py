@@ -125,6 +125,8 @@ def frontmatter(text):
                 out[key] = val
         elif style is not None:
             block.append(line)
+        elif key is not None and line.startswith((" ", "\t")) and line.strip() and isinstance(out.get(key), str):
+            out[key] = (out[key] + " " + line.strip()).strip()
     out.pop("__end__", None)
     return out
 
@@ -159,13 +161,12 @@ def set_description(path, new_description):
     quoted = json.dumps(new_description, ensure_ascii=False)
     for line in lines:
         if skipping:
-            if line.startswith(" ") or not line.strip():
+            if line.startswith((" ", "\t")) or not line.strip():
                 continue
             skipping = False
         if re.match(r"^description:", line) and not done:
             out.append("description: " + quoted)
-            val = line.split(":", 1)[1].strip()
-            skipping = val in (">", ">-", "|", "|-", ">+", "|+")
+            skipping = True
             done = True
             continue
         out.append(line)
@@ -202,7 +203,7 @@ def expand_braces(word):
 def is_peek(words):
     """head -12 FILE or sed -n '1,12p' FILE reads only the top of a file."""
     prog = os.path.basename(words[0]).lower()
-    n = None
+    n = 10 if prog == "head" else None
     for i, w in enumerate(words[1:], start=1):
         if prog == "head":
             if re.fullmatch(r"-\d+", w):
@@ -236,25 +237,35 @@ def skill_reads(command, depth=0):
     """Paths of SKILL.md files that a shell command reads beyond a short peek. Only the
     command counts, never its output, since a search that prints a path hasn't opened it."""
     words = shell_words(command)
+    while words and (os.path.basename(words[0]) == "env" or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
+        words = words[1:]
     if depth < 3 and len(words) >= 3 and os.path.basename(words[0]) in ("bash", "sh", "zsh") \
-            and words[1] in ("-c", "-lc", "-ic"):
-        return skill_reads(words[2], depth + 1)
-    found, segment, folder = [], [], ""
+            and words[1] in ("-c", "-lc", "-ic", "-l"):
+        rest = words[2:] if words[1] != "-l" else words[3:] if len(words) > 3 and words[2] == "-c" else []
+        if rest:
+            return skill_reads(rest[0], depth + 1)
+    segments, current = [], []
     for w in words + [";"]:
         if w in ("|", "||", "&&", ";", "&"):
-            if segment and segment[0] == "cd" and len(segment) > 1:
-                folder = os.path.join(folder, segment[1])
-            elif segment and os.path.basename(segment[0]).lower() in READ_COMMANDS and not is_peek(segment):
-                for w2 in segment[1:]:
-                    for x in expand_braces(w2):
-                        for cand in (x, os.path.join(folder, x)):
-                            if cand.endswith("SKILL.md") and SKILL_MD_RX.search(cand.replace("\\", "/")):
-                                if cand not in found:
-                                    found.append(cand)
-                                break
-            segment = []
+            segments.append((current, w))
+            current = []
         else:
-            segment.append(w)
+            current.append(w)
+    found, folder = [], ""
+    for i, (segment, sep) in enumerate(segments):
+        if not segment:
+            continue
+        piped_to_peek = sep == "|" and i + 1 < len(segments) and segments[i + 1][0] and is_peek(segments[i + 1][0])
+        if segment[0] == "cd" and len(segment) > 1:
+            folder = os.path.join(folder, segment[1])
+        elif os.path.basename(segment[0]).lower() in READ_COMMANDS and not is_peek(segment) and not piped_to_peek:
+            for w2 in segment[1:]:
+                for x in expand_braces(w2):
+                    for cand in (x, os.path.join(folder, x)):
+                        if cand.endswith("SKILL.md") and SKILL_MD_RX.search(cand.replace("\\", "/")):
+                            if cand not in found:
+                                found.append(cand)
+                            break
     return found
 
 

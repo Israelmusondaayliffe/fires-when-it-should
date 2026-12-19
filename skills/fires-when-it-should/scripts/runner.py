@@ -1,6 +1,7 @@
 """Shared loop for run_claude.py and run_codex.py. Standard library only."""
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -78,7 +79,8 @@ def load(a, app):
         raise SystemExit("--asks and --shelf must point to readable files")
     if a["pass"] not in PASSES:
         raise SystemExit("--pass must be one of " + ", ".join(PASSES))
-    rows = [x for x in asks["asks"] if not a["only"] or x["id"] in a["only"]]
+    rows = [x for x in asks["asks"] if (not a["only"] or x["id"] in a["only"])
+            and x.get("confirmed") and x.get("expected") is not None]
     rows = [x for x in rows if not x.get("apps_only") or app in x["apps_only"]]
     return asks, shelf, rows
 
@@ -92,14 +94,21 @@ def run_process(cmd, cwd, env, timeout, stop_when=None):
     Returns (output, error or None, stopped_early)."""
     try:
         proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                stdin=subprocess.DEVNULL, text=True, bufsize=1)
+                                stdin=subprocess.DEVNULL, text=True, bufsize=1, start_new_session=True)
     except OSError as e:
         return "", "could not start: %s" % e, False
     timed_out = []
 
+    def kill_all():
+        """Stop the app and anything it started, so a wrapper can't keep it running."""
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (OSError, AttributeError):
+            proc.kill()
+
     def on_timeout():
         timed_out.append(True)
-        proc.kill()
+        kill_all()
 
     timer = threading.Timer(timeout, on_timeout)
     timer.start()
@@ -109,14 +118,14 @@ def run_process(cmd, cwd, env, timeout, stop_when=None):
             lines.append(line)
             if stop_when and stop_when("".join(lines)):
                 stopped = True
-                proc.kill()
+                kill_all()
                 break
     finally:
         timer.cancel()
         try:
             _, err = proc.communicate(timeout=10)
         except (subprocess.TimeoutExpired, ValueError):
-            proc.kill()
+            kill_all()
             err = ""
     text = "".join(lines)
     if stopped:
@@ -139,10 +148,24 @@ def merge_results(path, new_rows, meta):
     data = common.read_json(path) if path and os.path.exists(path) else None
     if not data:
         data = {"version": 1, "runs": [], "passes": []}
-    keep = [r for r in data["runs"] if not (r["pass"] == meta["pass"] and r["app"] == meta["app"] and
-                                             r["ask"] in {n["ask"] for n in new_rows})]
-    data["runs"] = keep + new_rows
-    data["passes"] = [p for p in data.get("passes", []) if not (p["pass"] == meta["pass"] and p["app"] == meta["app"])]
+    def key(r):
+        return (r["pass"], r["app"], r["ask"], r.get("skill_off"), r.get("run"))
+
+    def group(r):
+        return (r["pass"], r["app"], r["ask"], r.get("skill_off"))
+    old = {key(r): r for r in data["runs"]}
+    groups = {group(n) for n in new_rows}
+    merged_runs = [r for r in data["runs"] if group(r) not in groups]
+    for n in new_rows:
+        k = key(n)
+        # A run the ceiling stopped never replaces a run that was made earlier.
+        if n.get("status") == "not-run" and k in old and old[k].get("status") != "not-run":
+            merged_runs.append(old[k])
+        else:
+            merged_runs.append(n)
+    data["runs"] = merged_runs
+    data["passes"] = [p for p in data.get("passes", []) if not (p["pass"] == meta["pass"] and p["app"] == meta["app"]
+                                                                and p.get("skill_off") == meta.get("skill_off"))]
     data["passes"].append(meta)
     common.write_json(path, data)
     return data

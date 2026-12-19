@@ -50,7 +50,8 @@ def command(a, shelf, prompt):
         cmd += ["-c", "features.omit_skill_descriptions=false"]
     if a["skill_off"]:
         cmd += ["-c", skill_off_arg(shelf, a["skill_off"])]
-    return cmd + list(a["app_args"]) + [prompt]
+    # An ask that starts with "-" would be read as an option.
+    return cmd + list(a["app_args"]) + (["--", prompt] if prompt.startswith("-") else [prompt])
 
 
 def run_info(text):
@@ -94,6 +95,12 @@ def main(argv=None):
         return bool(detect_fired.codex_fired(text, skills)["fired"])
 
     out_rows = []
+
+    def meta():
+        return {"pass": a["pass"], "app": "codex", "runs": a["runs"], "sessions": len(out_rows),
+                "descriptions_visible": visible, "skill_off": a["skill_off"], "model": a["model"],
+                "tokens": sum(sum(r["tokens"].get(k, 0) for k in ("input_tokens", "output_tokens"))
+                              for r in out_rows), "when": common.now_iso()}
     cwd, tmp = runner.work_folder(a)
     try:
         for ask in rows:
@@ -117,18 +124,15 @@ def main(argv=None):
                                  "error": err, "cost_usd": None, "tokens": tokens, "stopped_early": early,
                                  "reply": reply[:2000], "skill_off": a["skill_off"],
                                  "descriptions_visible": visible, "when": common.now_iso()})
+                runner.merge_results(a["out"], out_rows, meta())
                 print("%-5s run %d  fired=%s%s" % (ask["id"], r + 1, found["first"] or "none",
                                                    "  ERROR " + err if err else ""), file=sys.stderr)
     finally:
         runner.cleanup(tmp)
     if a["dry_run"]:
         return 0
-    meta = {"pass": a["pass"], "app": "codex", "runs": a["runs"], "sessions": len(out_rows),
-            "descriptions_visible": visible, "skill_off": a["skill_off"], "model": a["model"],
-            "tokens": sum(sum(r["tokens"].get(k, 0) for k in ("input_tokens", "output_tokens")) for r in out_rows),
-            "when": common.now_iso()}
-    runner.merge_results(a["out"], out_rows, meta)
-    print(json.dumps(meta))
+    runner.merge_results(a["out"], out_rows, meta())
+    print(json.dumps(meta()))
     return 0
 
 

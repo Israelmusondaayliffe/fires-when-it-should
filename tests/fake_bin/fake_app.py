@@ -58,7 +58,7 @@ def choose(prompt, skills, use_description, threshold):
 
 
 def claude(argv):
-    prompt = argv[argv.index("-p") + 1]
+    prompt = argv[-1]
     plugins = [argv[i + 1] for i, w in enumerate(argv) if w == "--plugin-dir"]
     off = set()
     if "--settings" in argv:
@@ -84,8 +84,9 @@ def claude(argv):
             {"type": "tool_use", "id": "toolu_fake", "name": "Skill", "input": {"skill": pick["id"]}}]}})
     reply = "Done with %s." % (pick["name"] if pick else "no skill")
     out.append({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": reply}]}})
-    out.append({"type": "result", "subtype": "success", "is_error": False, "result": reply,
-                "total_cost_usd": 0.02, "usage": {"input_tokens": 1000, "output_tokens": 50}})
+    if not os.environ.get("FWIS_FAKE_NO_COST"):
+        out.append({"type": "result", "subtype": "success", "is_error": False, "result": reply,
+                    "total_cost_usd": 0.02, "usage": {"input_tokens": 1000, "output_tokens": 50}})
     for ev in out:
         print(json.dumps(ev))
     return 0

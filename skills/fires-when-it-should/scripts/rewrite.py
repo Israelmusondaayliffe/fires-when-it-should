@@ -18,7 +18,10 @@ import common  # noqa: E402
 
 
 def backup_name(path):
-    return common.read_skill(path)["name"] + ".SKILL.md"
+    """One backup per skill file, named by its path, so two skills with the same name can't collide."""
+    real = os.path.realpath(path)
+    return "%s-%s.SKILL.md" % (common.read_skill(path)["name"],
+                               common.hashlib.sha256(real.encode("utf-8")).hexdigest()[:10])
 
 
 def main(argv=None):

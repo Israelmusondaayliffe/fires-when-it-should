@@ -63,27 +63,35 @@ def codex_commands(ev):
 
 
 def codex_fired(text, codex_skills=()):
-    fired, events, turns = [], 0, 0
+    fired, events, turns, failed = [], 0, 0, False
     names = {common.bare(s["id"]): s["id"] for s in codex_skills}
     for ev in common.jsonl_text(text):
         events += 1
         t = ev.get("type")
-        if t in ("turn.completed", "turn.failed"):
+        if t == "turn.completed":
             turns += 1
+        if t in ("turn.failed", "error"):
+            failed = True
         item = ev.get("item") or {}
         if item.get("type") == "user_message" or t == "user_message":
             for m in re.findall(r"\$([A-Za-z0-9_.:-]+)", json.dumps(item)):
-                sid = names.get(common.bare(m), m)
-                if sid not in fired:
+                sid = names.get(common.bare(m))
+                if sid and sid not in fired:
                     fired.append(sid)
         for cmd in codex_commands(ev):
             for path in common.skill_reads(cmd):
                 sid = common.skill_from_path(path, codex_skills)
                 if sid not in fired:
                     fired.append(sid)
-    status = "seen" if events and (turns or fired) else "unknown"
-    return {"fired": fired, "first": fired[0] if fired else None, "status": status,
-            "detection": "SKILL.md read" if fired else "no SKILL.md read"}
+    if fired:
+        status, how = "seen", "SKILL.md read"
+    elif failed:
+        status, how = "unknown", "the run ended in an error"
+    elif events and turns:
+        status, how = "seen", "no SKILL.md read"
+    else:
+        status, how = "unknown", "nothing to read"
+    return {"fired": fired, "first": fired[0] if fired else None, "status": status, "detection": how}
 
 
 def detect(app, text, shelf=None):

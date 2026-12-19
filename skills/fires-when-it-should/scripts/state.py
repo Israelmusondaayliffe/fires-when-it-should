@@ -101,7 +101,10 @@ def merged(folder, new_asks):
     st = common.read_json(state_path(folder)) or {"asks": []}
     known = {common.norm_text(a["text"]) for a in st["asks"]}
     rows = [dict(a, confirmed=True, kept=True) for a in st["asks"]]
-    n = max([int(a["id"][1:]) for a in rows if a["id"][1:].isdigit()] + [0])
+    old_runs = (common.read_json(os.path.join(os.path.dirname(state_path(folder)), "results.json")) or {}).get("runs", [])
+    # New ids start above every id used before, kept or dropped, so an old run never lands on a new ask.
+    used = [a["id"] for a in rows] + [r["ask"] for r in old_runs]
+    n = max([int(i[1:]) for i in used if i[1:].isdigit()] + [0])
     for a in new_asks["asks"]:
         if common.norm_text(a["text"]) in known:
             continue
