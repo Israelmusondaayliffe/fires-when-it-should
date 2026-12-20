@@ -50,6 +50,8 @@ python3 SCRIPTS/strip_private.py WORK/raw.json --out WORK/asks.json --names "Nam
 
 It replaces keys, emails, links, paths, phone numbers, handles and those names with markers like `[email]`, and adds the computer's user name and git name itself.
 
+An ask that points at something it doesn't include ("this transcript", "these commits") makes a test run look for the missing file and ask for it instead of picking a skill. Live runs showed this. Mark such asks and offer to add a short made-up example of the input to each, so the ask stands on its own.
+
 Show the cleaned list as a numbered table (id and text). Ask the user to drop any ask they don't want tested and to say if anything private is left. Fix what they point out in `WORK/asks.json`. Then delete the raw copy:
 
 ```

@@ -27,18 +27,26 @@ import common  # noqa: E402
 
 
 def claude_fired(text):
-    fired, events, init_skills = [], 0, None
+    calls, refused, events, init_skills = [], set(), 0, None
     for ev in common.jsonl_text(text):
         events += 1
         if ev.get("type") == "system" and ev.get("subtype") == "init":
             init_skills = ev.get("skills")
-        if ev.get("type") != "assistant":
-            continue
-        for block in (ev.get("message") or {}).get("content") or []:
-            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "Skill":
+        content = (ev.get("message") or {}).get("content") if isinstance(ev.get("message"), dict) else None
+        for block in content if isinstance(content, list) else []:
+            if not isinstance(block, dict):
+                continue
+            if ev.get("type") == "assistant" and block.get("type") == "tool_use" and block.get("name") == "Skill":
                 name = (block.get("input") or {}).get("skill") or (block.get("input") or {}).get("name")
-                if name and name not in fired:
-                    fired.append(name)
+                if name:
+                    calls.append((block.get("id"), name))
+            # A Skill call the app refused (a misspelled name, a skill turned off) did not fire it.
+            if ev.get("type") == "user" and block.get("type") == "tool_result" and block.get("is_error"):
+                refused.add(block.get("tool_use_id"))
+    fired = []
+    for cid, name in calls:
+        if (cid is None or cid not in refused) and name not in fired:
+            fired.append(name)
     results = [ev for ev in common.jsonl_text(text) if ev.get("type") == "result"]
     failed = any(r.get("is_error") for r in results)
     if fired:

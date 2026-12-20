@@ -33,7 +33,7 @@ Stop and wait for the user's answer at each of these, and nowhere else:
 - Install nothing. Change no app settings except a skill the user said yes to turning off.
 - Never edit a skill in someone else's plugin. Report it with a suggested fix instead.
 - Only the cleaned request text goes into the test runs. Raw history stays on the computer and is deleted with `WORK`.
-- Test runs can't change files: Claude Code runs deny writing tools and start no MCP servers, Codex runs are read-only, and neither app saves the test sessions. They do load the user's own setup, hooks included; say so before the first paid pass.
+- Test runs can't change files: Claude Code runs deny writing tools and start no MCP servers; Codex runs are read-only and turn off connectors and MCP servers for the run, since the read-only sandbox does not cover them. Neither app saves the test sessions. They do load the user's own setup, hooks included; say so before the first paid pass.
 - Never guess which skill fired. If a run can't be read, it is left out of the score; if no run of an app can be read, that app is "predicted only".
 - Claude Code stops at the dollar ceiling the user agreed. Codex has no ceiling setting, so its yes covers the number of sessions shown.
 - Each app is tested on its own shelf. A skill installed in only one app is marked "only in" that app, not counted as a miss in the other.

@@ -78,4 +78,6 @@ python3 SCRIPTS/run_codex.py run --asks WORK/asks.json --shelf WORK/shelf.json -
 
 Compare each answer with the skill off against the full pass's answer with it on. Write `WORK/adds-nothing.json` as a list of `{"skill", "app", "ask", "verdict": "the same" | "worse without it" | "better without it", "note"}`. This only flags; never remove a skill for it.
 
+In Codex the override hides the skill from the list, but the files stay on disk, and a run that goes looking can still find and read them. When a run read the turned-off skill, write "found it on disk" in the note and judge the other runs only.
+
 Next: `fix.md` if anything failed, otherwise `report.md`.

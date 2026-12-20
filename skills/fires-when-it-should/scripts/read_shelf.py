@@ -14,8 +14,8 @@ turned off in settings. --claude-init takes the stream-json output of one
 shelf is checked against it.
 
 Codex: ~/.agents/skills, .agents/skills from CWD up to the repo root,
-$CODEX_HOME/skills, /etc/codex/skills and plugin skills under
-$CODEX_HOME/plugins. Also reads whether Codex hides skill descriptions
+$CODEX_HOME/skills, /etc/codex/skills and the skills of installed, turned-on
+plugins (`codex plugin list --json`, read from $CODEX_HOME/plugins/cache). Also reads whether Codex hides skill descriptions
 (the default since 0.176.0) and which skills config.toml turns off.
 
 Each skill is marked own (the user's to edit: personal or project skills and
@@ -25,6 +25,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -178,13 +179,46 @@ def repo_skill_roots(cwd):
     return roots
 
 
-def nearest_plugin_root(path, stop):
-    d = os.path.dirname(os.path.dirname(os.path.dirname(path)))
-    while d.startswith(stop) and d != stop:
-        if os.path.exists(os.path.join(d, ".codex-plugin", "plugin.json")):
-            return d
-        d = os.path.dirname(d)
-    return None
+
+def newest(dirs):
+    def key(d):
+        return [int(x) if x.isdigit() else x for x in re.split(r"[.+-]", os.path.basename(d))]
+    try:
+        return sorted(dirs, key=key)[-1] if dirs else None
+    except TypeError:
+        return sorted(dirs)[-1]
+
+
+def codex_plugin_roots(home):
+    """Codex keeps installed plugins in $CODEX_HOME/plugins/cache/<marketplace>/<plugin>/<version>/.
+    The cache also holds old versions and plugins that are no longer installed, so the
+    installed, turned-on list comes from `codex plugin list --json` when Codex is there."""
+    cache = os.path.join(home, "plugins", "cache")
+    installed = None
+    try:
+        if os.path.realpath(home) != os.path.realpath(common.codex_home()):
+            raise OSError("not the live Codex home")
+        env = dict(os.environ, CODEX_HOME=home)
+        out = subprocess.run(["codex", "plugin", "list", "--json"], capture_output=True, text=True,
+                             timeout=60, env=env, stdin=subprocess.DEVNULL)
+        if out.returncode == 0:
+            installed = [p for p in json.loads(out.stdout).get("installed", []) if p.get("enabled", True)]
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        installed = None
+    roots = []
+    if installed is not None:
+        for p in installed:
+            d = newest(glob.glob(os.path.join(cache, p.get("marketplaceName", ""), p.get("name", ""), "*")))
+            src = (p.get("source") or {}).get("path")
+            d = d or (src if src and os.path.isdir(src) else None)
+            if d:
+                roots.append(d)
+        return roots
+    for plug in sorted(glob.glob(os.path.join(cache, "*", "*"))):
+        d = newest([v for v in glob.glob(os.path.join(plug, "*")) if os.path.isdir(v)])
+        if d:
+            roots.append(d)
+    return roots
 
 
 def codex_shelf(home, user_home, cwd, extra_dirs, own_plugins):
@@ -214,11 +248,12 @@ def codex_shelf(home, user_home, cwd, extra_dirs, own_plugins):
         add(p, "system", False)
     for p in skill_dirs("/etc/codex/skills"):
         add(p, "admin", False)
-    plugins_root = os.path.join(home, "plugins")
-    for p in sorted(glob.glob(os.path.join(plugins_root, "**", "skills", "*", "SKILL.md"), recursive=True)):
-        root = nearest_plugin_root(p, plugins_root)
-        name = plugin_name(root, ".codex-plugin") if root else None
-        add(p, "plugin", bool(name and name in own_plugins), name)
+    for root in codex_plugin_roots(home):
+        name = plugin_name(root, ".codex-plugin")
+        if name == os.path.basename(os.path.normpath(root)) and "%scache%s" % (os.sep, os.sep) in root:
+            name = os.path.basename(os.path.dirname(os.path.normpath(root)))  # cache/<market>/<plugin>/<version>
+        for p in sorted(glob.glob(os.path.join(root, "**", "skills", "*", "SKILL.md"), recursive=True)):
+            add(p, "plugin", bool(name and name in own_plugins), name)
     for root in extra_dirs:
         name = plugin_name(root, ".codex-plugin")
         for p in skill_dirs(os.path.join(root, "skills")):

@@ -97,7 +97,7 @@ This is part of the report from the plugin's own checks, which run the whole flo
 | Ask | Expected | Before | After | Result |
 | --- | --- | --- | --- | --- |
 | a3 Chase the client whose invoice is 30 days overdue | invoice-chaser | none 3 (of 3) | invoice-chaser 3 (of 3) | pass |
-| a5 Summarise this meeting transcript into action items | meeting-notes | meeting-recap 2, meeting-notes 1 (of 3) | meeting-notes 3 (of 3) | pass |
+| a5 Summarise this meeting transcript into action items. Ana: w… | meeting-notes | meeting-recap 2, meeting-notes 1 (of 3) | meeting-notes 3 (of 3) | pass |
 
 ## Rewrites before and after
 

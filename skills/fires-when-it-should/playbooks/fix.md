@@ -22,7 +22,7 @@ Start from `WORK/grades.json`: misses, fired-when-it-shouldn't, competing pairs 
 
    Add each one to `WORK/rewrites.json`: `{"skill", "app", "round", "before", "after", "saved": true, "result"}`.
 
-4. Codex with descriptions hidden picks mostly by the skill's name, so a new description won't reach it. If a skill still misses in Codex, suggest a clearer name in the report. Rename only on an explicit yes, since the user calls the skill by that name.
+4. Codex with descriptions hidden picks by the skill's name, so a new description won't reach it. Live runs on 19 December 2026 bore this out: a skill named `invoice-chaser` with a vague description fired on every invoice ask, and two skills named `meeting-notes` and `meeting-recap` were mixed up. If a skill still misses in Codex, suggest a clearer name in the report, and for a pair, names that say how the two differ. Rename only on an explicit yes, since the user calls the skill by that name. When descriptions are shown, a vague description can lose an ask the name alone would have won, so fix the description too.
 
 ## Rerun
 

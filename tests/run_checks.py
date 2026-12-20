@@ -207,6 +207,46 @@ def check_shelf():
         shutil.rmtree(tmp)
 
 
+def check_claude_refused_skill_call():
+    lines = [
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Skill",
+                                                       "input": {"skill": "p:invoke-chaser"}}]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "is_error": True,
+                                                  "content": "Unknown skill: p:invoke-chaser"}]}},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Skill",
+                                                       "input": {"skill": "p:invoice-chaser"}}]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2",
+                                                  "content": "Launching skill: p:invoice-chaser"}]}},
+        {"type": "result", "subtype": "error_max_turns", "is_error": True},
+    ]
+    r = detect_fired.claude_fired("\n".join(json.dumps(x) for x in lines))
+    check("detect: a refused Skill call does not count", r["fired"] == ["p:invoice-chaser"] and r["status"] == "seen", r)
+
+
+def check_codex_isolation():
+    import run_codex
+    a = {"model": None, "show_descriptions": False, "skill_off": None, "app_args": []}
+    off = ["-c", 'mcp_servers.cua_repl={command="/usr/bin/true",enabled=false}']
+    cmd = run_codex.command(a, {}, "hello", off)
+    check("codex run: connectors off", cmd[cmd.index("--disable") + 1] == "apps", cmd)
+    check("codex run: MCP stubs passed", off[1] in cmd and cmd[-1] == "hello", cmd)
+    tmp = tempfile.mkdtemp()
+    try:
+        for v in ("0.1.9", "0.1.10"):
+            d = os.path.join(tmp, "plugins", "cache", "mk", "p", v, "skills", "s")
+            os.makedirs(d)
+            with open(os.path.join(d, "SKILL.md"), "w") as f:
+                f.write("---\nname: s\ndescription: S.\n---\n")
+        roots = read_shelf.codex_plugin_roots(tmp)
+        os.makedirs(os.path.join(tmp, "home"))
+        sh = read_shelf.codex_shelf(tmp, os.path.join(tmp, "home"), os.path.join(tmp, "home"), [], set())
+        check("shelf: codex cache plugin named by folder, not version",
+              [x["id"] for x in sh["skills"]] == ["p:s"], [x["id"] for x in sh["skills"]])
+        check("shelf: codex cache gives newest version once", roots == [os.path.join(tmp, "plugins", "cache", "mk", "p", "0.1.10")], roots)
+    finally:
+        shutil.rmtree(tmp)
+
+
 # ---------- detection ----------
 
 def check_detect():
@@ -566,7 +606,7 @@ def check_package():
 
 def main():
     write = "--write" in sys.argv
-    for fn in (check_common, check_strip, check_history, check_shelf, check_detect, check_grade_cost_state,
+    for fn in (check_common, check_strip, check_history, check_shelf, check_claude_refused_skill_call, check_codex_isolation, check_detect, check_grade_cost_state,
                check_review_cases,
                lambda: check_end_to_end(write), check_package):
         try:

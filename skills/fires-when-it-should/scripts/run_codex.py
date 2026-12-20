@@ -8,6 +8,7 @@ Usage:
 
 Each run is one fresh, read-only Codex session that saves nothing:
   codex exec --json --ephemeral --skip-git-repo-check --sandbox read-only ASK
+with every MCP server and connector turned off for the run (--disable apps and a\nstub per server; the read-only sandbox does not cover MCP tools).
 It uses the user's own Codex setup, so the shelf tested is the one they have.
 Codex prints token counts, not dollars, and has no spending cap, so the user's
 yes covers the number of sessions shown by `count`.
@@ -24,7 +25,9 @@ Codex-only options:
 """
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,8 +45,31 @@ def skill_off_arg(shelf, skill_id):
     raise SystemExit("%s is not on the Codex shelf" % skill_id)
 
 
-def command(a, shelf, prompt):
+def mcp_off_args():
+    """Turn off every MCP server for test runs, as --strict-mcp-config does in Claude Code.
+    The read-only sandbox does not cover MCP tools, so a test run could otherwise drive the
+    desktop or call the user's connectors. A server a plugin brings can't be switched off
+    with mcp_servers.NAME.enabled=false alone (Codex reads it as a new entry with no
+    transport), so each one is replaced by a stub that is turned off."""
+    try:
+        out = subprocess.run(["codex", "mcp", "list", "--json"], capture_output=True, text=True,
+                             timeout=60, stdin=subprocess.DEVNULL)
+        servers = json.loads(out.stdout) if out.returncode == 0 else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        servers = []
+    args = []
+    for s in servers if isinstance(servers, list) else []:
+        name = s.get("name", "")
+        if s.get("enabled") and re.match(r"^[A-Za-z0-9_-]+$", name):
+            args += ["-c", 'mcp_servers.%s={command="/usr/bin/true",enabled=false}' % name]
+    return args
+
+
+def command(a, shelf, prompt, mcp_off=()):
     cmd = ["codex", "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only"]
+    # Connectors (Gmail, Drive, Calendar, Notion...) reach a run through the apps feature,
+    # not through `codex mcp list`, so they are turned off separately.
+    cmd += ["--disable", "apps"] + list(mcp_off)
     if a["model"]:
         cmd += ["-m", a["model"]]
     if a["show_descriptions"]:
@@ -101,11 +127,12 @@ def main(argv=None):
                 "descriptions_visible": visible, "skill_off": a["skill_off"], "model": a["model"],
                 "tokens": sum(sum(r["tokens"].get(k, 0) for k in ("input_tokens", "output_tokens"))
                               for r in out_rows), "when": common.now_iso()}
+    mcp_off = [] if a["dry_run"] else mcp_off_args()
     cwd, tmp = runner.work_folder(a)
     try:
         for ask in rows:
             for r in range(a["runs"]):
-                cmd = command(a, shelf, ask["text"])
+                cmd = command(a, shelf, ask["text"], mcp_off)
                 if a["dry_run"]:
                     print(json.dumps(cmd))
                     continue

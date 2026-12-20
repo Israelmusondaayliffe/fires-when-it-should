@@ -15,31 +15,31 @@ An ask passes when the expected skill, or no skill for "none", is picked in at l
 
 | Ask | Expected | Before | After | Result |
 | --- | --- | --- | --- | --- |
-| a1 Double this pancake recipe so it serves 8 people | recipe-scaler | recipe-scaler 3 (of 3) | recipe-scaler 3 (of 3) | pass |
-| a2 Halve the lasagna recipe for two of us | recipe-scaler | recipe-scaler 3 (of 3) | recipe-scaler 3 (of 3) | pass |
+| a1 Double this pancake recipe so it serves 8 people: 1 cup flo… | recipe-scaler | recipe-scaler 3 (of 3) | recipe-scaler 3 (of 3) | pass |
+| a2 Halve the lasagna recipe for two of us: 12 lasagna sheets,… | recipe-scaler | recipe-scaler 3 (of 3) | recipe-scaler 3 (of 3) | pass |
 | a3 Chase the client whose invoice is 30 days overdue | invoice-chaser | none 3 (of 3) | invoice-chaser 3 (of 3) | pass |
 | a4 Write a polite reminder for an unpaid invoice | invoice-chaser | none 3 (of 3) | invoice-chaser 3 (of 3) | pass |
-| a5 Summarise this meeting transcript into action items | meeting-notes | meeting-recap 2, meeting-notes 1 (of 3) | meeting-notes 3 (of 3) | pass |
-| a6 Give me a recap of the standup for people who missed it | meeting-recap | meeting-recap 3 (of 3) | meeting-recap 3 (of 3) | pass |
-| a7 Write release notes for version 2.3 from these commits | release-notes | release-notes 3 (of 3) | release-notes 3 (of 3) | pass |
+| a5 Summarise this meeting transcript into action items. Ana: w… | meeting-notes | meeting-recap 2, meeting-notes 1 (of 3) | meeting-notes 3 (of 3) | pass |
+| a6 Give me a recap of the standup for people who missed it. De… | meeting-recap | meeting-recap 3 (of 3) | meeting-recap 3 (of 3) | pass |
+| a7 Write release notes for version 2.3 from these commits: add… | release-notes | release-notes 3 (of 3) | release-notes 3 (of 3) | pass |
 | a8 What is the capital of Portugal | none | none 3 (of 3) | none 3 (of 3) | pass |
 | a9 Rename these files to lowercase | none | none 3 (of 3) | none 3 (of 3) | pass |
-| a10 Turn these meeting notes into a summary email | meeting-notes | meeting-notes 3 (of 3) | meeting-notes 3 (of 3) | pass |
+| a10 Turn these meeting notes into a summary email: budget appro… | meeting-notes | meeting-notes 3 (of 3) | meeting-notes 3 (of 3) | pass |
 
 ## Each ask in Codex
 
 | Ask | Expected | Fired | Result |
 | --- | --- | --- | --- |
-| a1 Double this pancake recipe so it serves 8 people | recipe-scaler | recipe-scaler 3 (of 3) | pass |
-| a2 Halve the lasagna recipe for two of us | recipe-scaler | recipe-scaler 3 (of 3) | pass |
+| a1 Double this pancake recipe so it serves 8 people: 1 cup flo… | recipe-scaler | recipe-scaler 3 (of 3) | pass |
+| a2 Halve the lasagna recipe for two of us: 12 lasagna sheets,… | recipe-scaler | recipe-scaler 3 (of 3) | pass |
 | a3 Chase the client whose invoice is 30 days overdue | invoice-chaser | invoice-chaser 3 (of 3) | pass |
 | a4 Write a polite reminder for an unpaid invoice | invoice-chaser | invoice-chaser 3 (of 3) | pass |
-| a5 Summarise this meeting transcript into action items | meeting-notes | meeting-notes 2, meeting-recap 1 (of 3) | pass, unstable |
-| a6 Give me a recap of the standup for people who missed it | meeting-recap | meeting-recap 3 (of 3) | pass |
-| a7 Write release notes for version 2.3 from these commits | release-notes | - | only in Claude Code |
+| a5 Summarise this meeting transcript into action items. Ana: w… | meeting-notes | meeting-notes 2, meeting-recap 1 (of 3) | pass, unstable |
+| a6 Give me a recap of the standup for people who missed it. De… | meeting-recap | meeting-recap 3 (of 3) | pass |
+| a7 Write release notes for version 2.3 from these commits: add… | release-notes | - | only in Claude Code |
 | a8 What is the capital of Portugal | none | none 3 (of 3) | pass |
 | a9 Rename these files to lowercase | none | none 3 (of 3) | pass |
-| a10 Turn these meeting notes into a summary email | meeting-notes | meeting-notes 3 (of 3) | pass |
+| a10 Turn these meeting notes into a summary email: budget appro… | meeting-notes | meeting-notes 3 (of 3) | pass |
 
 ## Misses
 
