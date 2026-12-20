@@ -138,6 +138,19 @@ def check_history():
     for s in ("sam.tester@example.com", "sk-test1234567890", "/Users/sam", "Sam Tester"):
         check("history cleaned: %s gone" % s, s not in blob)
     check("history cleaned: ids", [a["id"] for a in cleaned["asks"]] == ["a%d" % i for i in range(1, 7)])
+    tmp = tempfile.mkdtemp()
+    try:
+        d = os.path.join(tmp, "sessions", "2026", "12", "19")
+        os.makedirs(d)
+        with open(os.path.join(d, "rollout-2026-12-19T10-00-00-x.jsonl"), "w") as f:
+            f.write(json.dumps({"timestamp": "2026-12-19T10:00:00Z", "type": "event_msg", "payload": {
+                "type": "item_completed", "item": {"type": "UserMessage", "id": "u1", "content": [
+                    {"type": "text", "text": "Halve the lasagna recipe for two of us"}]}}}) + "\n")
+        r2 = read_history.gather(["codex"], "/nonexistent/a", tmp, 0, 10)
+        check("history: codex 0.179 UserMessage item read",
+              [a["text"] for a in r2["asks"]] == ["Halve the lasagna recipe for two of us"], r2["asks"])
+    finally:
+        shutil.rmtree(tmp)
     check("history: missing homes are fine",
           read_history.gather(["claude", "codex"], "/nonexistent/a", "/nonexistent/b", 0, 10)["counts"]["kept"] == 0)
 

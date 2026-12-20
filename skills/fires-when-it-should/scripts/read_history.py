@@ -100,10 +100,21 @@ def codex_asks(home):
     for path in glob.glob(os.path.join(home, "sessions", "**", "rollout-*.jsonl"), recursive=True):
         for ev in common.read_jsonl(path):
             p = ev.get("payload") or {}
+            text = None
             if ev.get("type") == "event_msg" and p.get("type") == "user_message":
                 text = p.get("message")
-                if isinstance(text, str):
-                    out.append((to_epoch(ev.get("timestamp")), text, "codex-session"))
+            # Codex 0.179 writes what the user typed as a completed UserMessage item.
+            item = p.get("item") or {}
+            if ev.get("type") == "event_msg" and p.get("type") == "item_completed" and \
+                    item.get("type") == "UserMessage":
+                parts = item.get("content")
+                if isinstance(parts, list):
+                    text = "\n".join(x.get("text", "") for x in parts
+                                     if isinstance(x, dict) and x.get("type") == "text").strip() or None
+                elif isinstance(parts, str):
+                    text = parts
+            if isinstance(text, str):
+                out.append((to_epoch(ev.get("timestamp")), text, "codex-session"))
     return out
 
 

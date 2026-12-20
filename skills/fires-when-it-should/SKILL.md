@@ -19,7 +19,7 @@ Test every installed skill against the user's real asks, in each app they use, a
 
 ## Where the user says yes
 
-Stop and wait for the user's answer at each of these, and nowhere else:
+Stop and wait for the user's answer at each of these, and nowhere else. Asking ends the turn: do no more work, reading and predictions included, until they answer, even in a run where no one can reply.
 
 - reading their session history (or asking them for about 10 asks instead)
 - the cleaned ask list
